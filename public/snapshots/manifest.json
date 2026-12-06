@@ -1,0 +1,38 @@
+{
+  "frame:google-profile:results": {
+    "src": "/snapshots/google-profile--results.webp?v=43e403e2",
+    "h": 4164
+  },
+  "frame:google-profile:hire": {
+    "src": "/snapshots/google-profile--hire.webp?v=f8af15e3",
+    "h": 4338
+  },
+  "frame:google-profile:retro": {
+    "src": "/snapshots/google-profile--retro.webp?v=8d1ff19f",
+    "h": 4090
+  },
+  "frame:google-profile:results-m": {
+    "src": "/snapshots/google-profile--results-m.webp?v=3c3d3ed4",
+    "h": 6657
+  },
+  "frame:google-profile:hire-m": {
+    "src": "/snapshots/google-profile--hire-m.webp?v=8e07d7a5",
+    "h": 6831
+  },
+  "frame:web-2009:home": {
+    "src": "/snapshots/web-2009--home.webp?v=7c75a6e8",
+    "h": 4229
+  },
+  "frame:web-2009:home-m": {
+    "src": "/snapshots/web-2009--home-m.webp?v=10623494",
+    "h": 7662
+  },
+  "frame:wallet:demo": {
+    "src": "/snapshots/wallet--demo.webp?v=81f806ef",
+    "h": 1593
+  },
+  "frame:wallet:demo-m": {
+    "src": "/snapshots/wallet--demo-m.webp?v=7bb9f927",
+    "h": 1536
+  }
+}
