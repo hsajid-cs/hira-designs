@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview",
+    "snapshots": "node scripts/snapshots.mjs",
+    "build:site": "vite build"
   },
   "dependencies": {
     "react": "^19.0.0",
