@@ -1,0 +1,193 @@
+:root {
+  --bg: #141518;
+  --yellow: #ffc21a;
+  --black: #111214;
+  --ink: #f3f1ea;
+  --muted: #9a978e;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.site {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  padding: 6.5rem 1.25rem 7.5rem;
+  text-align: center;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ---------- Barrier tape ---------- */
+
+.tape {
+  position: absolute;
+  left: -10%;
+  width: 120%;
+  z-index: 2;
+  overflow: hidden;
+  background: var(--yellow);
+  color: var(--black);
+  border-block: 3px solid var(--black);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-weight: 900;
+  font-size: 0.95rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 0.5rem 0;
+}
+.tape--top { top: 2.25rem; transform: rotate(-2.5deg); }
+.tape--bottom { bottom: 4rem; transform: rotate(2deg); }
+
+.tape-track {
+  display: flex;
+  width: max-content;
+  animation: tape-scroll 40s linear infinite;
+}
+.tape--bottom .tape-track { animation-direction: reverse; }
+
+.tape span { white-space: nowrap; padding-left: 2rem; }
+.tape span::after { content: '\25C6'; padding-left: 2rem; font-size: 0.7em; vertical-align: 0.15em; }
+
+/* ---------- Content ---------- */
+
+.badge {
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--yellow);
+  border-radius: 4px;
+  color: var(--yellow);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.scene { display: block; width: min(100%, 520px, 50vh); height: auto; }
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+h1 span { color: var(--yellow); }
+
+.lead {
+  max-width: 34rem;
+  margin: 1rem auto 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.progress { width: min(100%, 26rem); }
+
+.progress-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+.progress-head b { color: var(--yellow); }
+
+.progress-track {
+  height: 16px;
+  padding: 2px;
+  border: 2px solid var(--yellow);
+  border-radius: 3px;
+}
+
+.progress-fill {
+  width: 72%;
+  height: 100%;
+  background: repeating-linear-gradient(-45deg, var(--yellow) 0 8px, var(--black) 8px 16px);
+  animation: stripes 0.9s linear infinite;
+}
+
+.footer {
+  position: absolute;
+  bottom: 1.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* ---------- Crane ---------- */
+
+.steel {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Base (static) pose, also used when motion is reduced */
+.trolley { transform: translateX(320px); animation: trolley 9s ease-in-out infinite; }
+.hook { animation: hook 9s ease-in-out infinite; }
+.carried { animation: carried 9s linear infinite; }
+.ground-block { opacity: 0; animation: ground-block 9s linear infinite; }
+.placed-block { opacity: 0; animation: placed-block 9s linear infinite; }
+.beacon { animation: blink 1.4s steps(2, jump-none) infinite; }
+.beacon--late { animation-delay: 0.7s; }
+
+@keyframes trolley {
+  0%, 30% { transform: translateX(320px); }
+  50%, 80% { transform: translateX(200px); }
+  100% { transform: translateX(320px); }
+}
+
+/* ground pick-up: 152px down; drop on building: 80px down */
+@keyframes hook {
+  0% { transform: translateY(0); }
+  12%, 16% { transform: translateY(152px); }
+  28%, 50% { transform: translateY(0); }
+  60%, 64% { transform: translateY(80px); }
+  74%, 100% { transform: translateY(0); }
+}
+
+@keyframes carried {
+  0%, 14% { opacity: 0; }
+  14.01%, 62% { opacity: 1; }
+  62.01%, 100% { opacity: 0; }
+}
+
+@keyframes ground-block {
+  0%, 14% { opacity: 1; }
+  14.01%, 88% { opacity: 0; }
+  96%, 100% { opacity: 1; }
+}
+
+@keyframes placed-block {
+  0%, 62% { opacity: 0; }
+  62.01%, 88% { opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+
+@keyframes tape-scroll { to { transform: translateX(-50%); } }
+@keyframes stripes { to { background-position: 22.63px 0; } }
+@keyframes blink { 50% { opacity: 0.15; } }
+
+@media (max-width: 600px) {
+  .site { padding: 6rem 1rem 8.5rem; }
+  .scene { width: 100%; }
+  .tape { font-size: 0.75rem; }
+  .tape--top { top: 1.5rem; }
+  .tape--bottom { bottom: 3.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}
