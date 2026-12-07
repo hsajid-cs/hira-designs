@@ -15,6 +15,7 @@ export default defineConfig({
         'google-profile': page('designs/google-profile/index.html'),
         'web-2009': page('designs/web-2009/index.html'),
         wallet: page('designs/wallet/index.html'),
+        wrapped: page('designs/wrapped/index.html'),
       },
     },
   },

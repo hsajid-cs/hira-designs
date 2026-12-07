@@ -41,9 +41,15 @@ body { overflow: hidden; overscroll-behavior: none; background: var(--wb-canvas)
 }
 .wb-section.selected .wb-section-title { background: var(--wb-blue); color: #fff; }
 .wb-new { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; background: #9747ff; color: #fff; }
+/* real links: the designs are pages, so each can be visited on its own */
+.wb-open { margin-left: 2px; padding: 1px 7px; border-radius: 4px; background: #fff; color: var(--wb-text); font-size: 11px; font-weight: 500; text-decoration: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+.wb-open:hover { background: var(--wb-blue); color: #fff; box-shadow: none; }
+.wb-section.selected .wb-open { color: var(--wb-blue); }
+.wb-section.selected .wb-open:hover { color: #fff; box-shadow: 0 0 0 1px #fff; }
 
 /* ---------- frames ---------- */
-.wb-frame { background: #fff; overflow: hidden; }
+.wb-frame { background: #fff; }
+.wb-frame-body { position: absolute; inset: 0; overflow: hidden; }
 /* the snapshot sits underneath; the live page fades in over it once it has loaded */
 .wb-frame-snap { position: absolute; left: 0; top: 0; display: block; height: auto; pointer-events: none; user-select: none; }
 .wb-frame iframe { position: absolute; left: 0; top: 0; display: block; border: 0; background: #fff; pointer-events: none; opacity: 0; transition: opacity .2s; }
@@ -55,9 +61,16 @@ body { overflow: hidden; overscroll-behavior: none; background: var(--wb-canvas)
   position: absolute; left: 0; bottom: 100%; transform-origin: 0 100%; transform: scale(calc(1 / var(--z)));
   padding-bottom: 4px; color: var(--wb-muted); font-size: 11px; white-space: nowrap;
   /* like Figma: the name never runs past its frame */
-  max-width: calc(var(--w) * var(--z) * 1px); overflow: hidden; text-overflow: ellipsis;
+  max-width: calc(var(--w) * var(--z) * 1px - 24px); overflow: hidden; text-overflow: ellipsis;
 }
-.wb-world.far .wb-frame-label { visibility: hidden; }
+.wb-frame-open {
+  position: absolute; right: 0; bottom: 100%; transform-origin: 100% 100%; transform: scale(calc(1 / var(--z))) translateY(-3px);
+  display: grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; color: var(--wb-muted);
+}
+.wb-frame-open svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.wb-frame.hovered .wb-frame-open, .wb-frame.selected .wb-frame-open { color: var(--wb-blue); }
+.wb-frame-open:hover { background: var(--wb-blue); color: #fff !important; }
+.wb-world.far .wb-frame-label, .wb-world.far .wb-frame-open { visibility: hidden; }
 .wb-frame.hovered .wb-frame-label, .wb-frame.selected .wb-frame-label { color: var(--wb-blue); }
 .wb-frame.hovered::after, .wb-sticky.hovered::after,
 .wb-frame.selected::after, .wb-sticky.selected::after { content: ''; position: absolute; inset: 0; box-shadow: 0 0 0 calc(1.5px / var(--z)) var(--wb-blue); pointer-events: none; }

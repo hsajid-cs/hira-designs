@@ -242,7 +242,7 @@ function Coins({ demo }) {
     const t = setInterval(() => setK(i => (i + 1) % coins.length), 1400);
     return () => clearInterval(t);
   }, [playing]);
-  return <div className="coins" onPointerDownCapture={() => setPlaying(false)}>
+  return <div className="coins" onPointerDownCapture={() => setPlaying(false)} onKeyDownCapture={() => setPlaying(false)}>
     {coins.map((c, i) => <Coin key={c.value + c.label} coin={c} auto={playing ? i === k : undefined} />)}
   </div>;
 }

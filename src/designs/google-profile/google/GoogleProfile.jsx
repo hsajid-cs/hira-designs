@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import portrait from '../assets/hira.jpg.jpg';
 import gradPhoto from '../assets/hira-grad.jpeg';
 import { aboutData, projectsData, experienceData, researchData, certificationsData, volunteeringData, hobbySitesData } from '../data/portfolioData';
@@ -103,12 +103,18 @@ function ProjectCarousel({ onPick, picked }) {
   const track = useRef(null);
   const [atEnd, setAtEnd] = useState(false);
   const [atStart, setAtStart] = useState(true);
-  const update = () => {
+  const update = useCallback(() => {
     const el = track.current;
     if (!el) return;
     setAtStart(el.scrollLeft < 8);
     setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
-  };
+  }, []);
+  useEffect(() => {
+    const observer = new ResizeObserver(update);
+    observer.observe(track.current);
+    update();
+    return () => observer.disconnect();
+  }, [update]);
   const scroll = dir => track.current.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: 'smooth' });
 
   return <div className="carousel">
@@ -200,9 +206,11 @@ function WorkTimeline() {
 
 // Image preview like a search engine's image panel: docked on the right on desktop, full-screen sheet on phones.
 function PhotoViewer({ index, setIndex, onClose, onToast }) {
+  const [previousFocus] = useState(() => document.activeElement);
   const [saved, setSaved] = useState({});
   const [size, setSize] = useState({});
   const touchX = useRef(null);
+  const panel = useRef(null);
   const photo = photos[index];
   const go = d => setIndex(i => (i + d + photos.length) % photos.length);
 
@@ -211,13 +219,20 @@ function PhotoViewer({ index, setIndex, onClose, onToast }) {
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'Tab' && window.matchMedia('(max-width: 760px)').matches) {
+        const controls = [...panel.current.querySelectorAll('button, a[href]')].filter(el => el.getClientRects().length);
+        const first = controls[0], last = controls.at(-1);
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+      }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     // Phones get a full-screen sheet, so stop the page scrolling behind it.
     const phone = window.matchMedia('(max-width: 760px)').matches;
     const prev = document.body.style.overflow;
     if (phone) document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); };
   }, []);
 
   const visit = () => {
@@ -226,7 +241,7 @@ function PhotoViewer({ index, setIndex, onClose, onToast }) {
   };
 
   return <div className="viewer" role="dialog" aria-label={'Image preview: ' + photo.title}>
-    <div className="v-panel">
+    <div className="v-panel" ref={panel}>
       <div className="v-head">
         <span className="v-fav" aria-hidden="true">{photo.fav}</span>
         <span className="v-src">{photo.source}</span>
@@ -257,7 +272,10 @@ function PhotoViewer({ index, setIndex, onClose, onToast }) {
         </div>
 
         <div className="v-actions">
-          <button type="button" onClick={() => { navigator.clipboard?.writeText(window.location.href); onToast('link copied ♡'); }}>
+          <button type="button" onClick={async () => {
+            try { await navigator.clipboard.writeText(window.location.href); onToast('link copied ♡'); }
+            catch { onToast('Could not copy the link. Copy it from the address bar.'); }
+          }}>
             <Icon name="share" size={18} /> Share
           </button>
           <button type="button" aria-pressed={!!saved[index]} onClick={() => {
@@ -375,6 +393,9 @@ export default function GoogleProfile() {
   const [scrolled, setScrolled] = useState(false);
   const inputRef = useRef(null);
   const pageRef = useRef(null);
+  const effectFrame = useRef(0);
+  const effectTimer = useRef(0);
+  useEffect(() => () => { cancelAnimationFrame(effectFrame.current); clearTimeout(effectTimer.current); }, []);
   const upside = fx === 'fx-upside';
 
   // Upside down, the page scrolls inside its own flipped box. Reverse the
@@ -413,6 +434,8 @@ export default function GoogleProfile() {
   }, [viewer]);
 
   const runSearch = raw => {
+    cancelAnimationFrame(effectFrame.current);
+    clearTimeout(effectTimer.current);
     const q = (raw ?? query).trim() || DEFAULT_QUERY;
     setQuery(q);
     setSubmitted(q);
@@ -425,9 +448,9 @@ export default function GoogleProfile() {
     if (egg) {
       track('search', { query: q, result: 'easter_egg', egg: egg.fx || egg.banner?.kind });
       // Re-apply on the next frame so the same egg can run twice in a row.
-      requestAnimationFrame(() => {
+      effectFrame.current = requestAnimationFrame(() => {
         if (egg.fx) setFx(egg.fx);
-        if (egg.fx && egg.once) setTimeout(() => setFx(''), egg.ms);
+        if (egg.fx && egg.once) effectTimer.current = setTimeout(() => setFx(''), egg.ms);
         if (egg.banner?.kind === 'hearts') setHearts(Date.now());
         else if (egg.banner) setBanner(egg.banner);
       });

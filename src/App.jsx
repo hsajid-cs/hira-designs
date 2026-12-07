@@ -12,7 +12,7 @@ const THEMES = {
 
 export default function App() {
   const requested = new URLSearchParams(window.location.search).get('theme')
-  const View = THEMES[requested] ?? Whiteboard
+  const View = Object.hasOwn(THEMES, requested) ? THEMES[requested] : Whiteboard
 
   return (
     <Suspense fallback={null}>

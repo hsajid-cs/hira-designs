@@ -52,7 +52,6 @@ export const DESIGNS = [
     number: '03',
     name: 'Wallet',
     src: '/designs/wallet/',
-    isNew: true,
     frames: [
       // animated: the page plays its own interactions (?demo), so two frames show every state
       { key: 'demo', label: 'Wallet · animated', device: 'desktop', query: '?demo', animated: true },
@@ -63,7 +62,26 @@ export const DESIGNS = [
       { color: 'green', text: 'Cards are a slideshow; tap one to turn it over. Projects are receipts, milestones are coins, contact is a business card. Personal fields are masked.' },
       { color: 'yellow', text: 'New · December 2026. These frames play by themselves: cards turn over, the carousel rotates, coins flip.' },
     ],
-    comment: { frame: 'demo-m', at: [330, 236], text: 'tap a card! the NUST one has my grad photo 🎓', ago: 'just now' },
+    comment: { frame: 'demo-m', at: [330, 236], text: 'tap a card! the NUST one has my grad photo 🎓', ago: 'yesterday' },
+  },
+  {
+    id: 'wrapped',
+    number: '04',
+    name: 'Wrapped 2026',
+    src: '/designs/wrapped/',
+    isNew: true,
+    frames: [
+      { key: 'slides', label: 'All slides', device: 'desktop' },
+      { key: 'slides-m', label: 'All slides', device: 'mobile' },
+      // animated: the story plays itself and loops (?story&demo)
+      { key: 'story-m', label: 'Story · animated', device: 'mobile', query: '?story&demo', animated: true },
+    ],
+    notes: [
+      { color: 'pink', text: 'My year in code, Wrapped-style. Projects are top artists, tool groups are top genres, the degree is an album.' },
+      { color: 'green', text: 'Scroll through every slide, or press Play to watch it as a story: tap right / left, hold to pause.' },
+      { color: 'yellow', text: 'New · December 2026, just in time for Wrapped season. Every number comes from my real portfolio data.' },
+    ],
+    comment: { frame: 'story-m', at: [300, 520], text: 'it plays by itself, like the real one 🎧', ago: 'just now' },
   },
 ];
 
@@ -115,7 +133,7 @@ export function buildBoard(heights = {}) {
 
     const w = x - GAP + PAD - left;
     const h = TOP + tallest + PAD;
-    nodes.push({ id: sectionId, type: 'section', design: d.id, name: `${d.number} · ${d.name}`, isNew: d.isNew, x: left, y, w, h, children });
+    nodes.push({ id: sectionId, type: 'section', design: d.id, name: `${d.number} · ${d.name}`, isNew: d.isNew, src: d.src, x: left, y, w, h, children });
 
     if (d.comment && placed[d.comment.frame]) {
       const f = placed[d.comment.frame];
