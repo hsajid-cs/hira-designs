@@ -20,7 +20,7 @@
     "h": 6831
   },
   "frame:web-2009:home": {
-    "src": "/snapshots/web-2009--home.webp?v=7c75a6e8",
+    "src": "/snapshots/web-2009--home.webp?v=2eff991c",
     "h": 4229
   },
   "frame:web-2009:home-m": {
@@ -28,11 +28,23 @@
     "h": 7662
   },
   "frame:wallet:demo": {
-    "src": "/snapshots/wallet--demo.webp?v=81f806ef",
+    "src": "/snapshots/wallet--demo.webp?v=87352aab",
     "h": 1593
   },
   "frame:wallet:demo-m": {
     "src": "/snapshots/wallet--demo-m.webp?v=7bb9f927",
     "h": 1536
+  },
+  "frame:wrapped:slides": {
+    "src": "/snapshots/wrapped--slides.webp?v=3d1f0b23",
+    "h": 8800
+  },
+  "frame:wrapped:slides-m": {
+    "src": "/snapshots/wrapped--slides-m.webp?v=f7a26f43",
+    "h": 7800
+  },
+  "frame:wrapped:story-m": {
+    "src": "/snapshots/wrapped--story-m.webp?v=2bb28086",
+    "h": 844
   }
 }

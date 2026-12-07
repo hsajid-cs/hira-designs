@@ -8,8 +8,10 @@ function useClickAway(open, close) {
   useEffect(() => {
     if (!open) return;
     const onDown = e => { if (!ref.current?.contains(e.target)) close(); };
+    const onKey = e => { if (e.key === 'Escape') { close(); ref.current?.querySelector('button')?.focus(); } };
     window.addEventListener('pointerdown', onDown, true);
-    return () => window.removeEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); };
   }, [open, close]);
   return ref;
 }

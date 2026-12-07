@@ -8,7 +8,8 @@
     "build": "node scripts/build.mjs",
     "preview": "vite preview",
     "snapshots": "node scripts/snapshots.mjs",
-    "build:site": "vite build"
+    "build:site": "vite build",
+    "test": "node scripts/test-site.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

@@ -9,19 +9,17 @@
 // Writes public/snapshots/<design>--<frame>.webp and public/snapshots/manifest.json
 // (one image per frame). Needs Chrome or Edge; set CHROME=<path> if it isn't found.
 
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DESIGNS, DEVICES, frameId } from '../src/whiteboard/board.js';
+import { openBrowser } from './browser.mjs';
 
 import { pathToFileURL } from 'node:url';
 
 export const PUBLIC_OUT = resolve(import.meta.dirname, '../public/snapshots');
 const SCALE = 0.5;    // half resolution: plenty for the overview; zooming in loads the live page
 const QUALITY = 82;
-const PORT = 9341;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -44,44 +42,17 @@ export function findBrowser() {
 export async function takeSnapshots(base, outDirs = [PUBLIC_OUT]) {
 const BASE = base.replace(/\/$/, '');
 try {
-  await fetch(BASE);
+  const response = await fetch(BASE, { signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
 } catch {
   throw new Error(`Can't reach ${BASE}. Start the dev server first (npm run dev).`);
 }
 
-const profile = mkdtempSync(join(tmpdir(), 'hira-snapshots-'));
-const browser = spawn(findBrowser(), [
-  '--headless=new', '--hide-scrollbars', '--mute-audio', `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${profile}`, 'about:blank',
-], { stdio: 'ignore' });
-
-let page;
-for (let i = 0; i < 60 && !page; i++) {
-  try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(t => t.type === 'page'); } catch {}
-  if (!page) await sleep(250);
-}
-if (!page) throw new Error('The browser did not start.');
-
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.addEventListener('open', r));
-let seq = 0;
-const pending = new Map();
-ws.addEventListener('message', ev => {
-  const m = JSON.parse(ev.data);
-  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
-});
-const send = (method, params = {}) => new Promise((ok, fail) => {
-  const id = ++seq;
-  pending.set(id, m => (m.error ? fail(new Error(`${method}: ${m.error.message}`)) : ok(m.result)));
-  ws.send(JSON.stringify({ id, method, params }));
-});
-const evaluate = async expression => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
-
-await send('Page.enable');
-for (const out of outDirs) {
-  mkdirSync(out, { recursive: true });
-  for (const f of readdirSync(out)) if (f.endsWith('.webp')) rmSync(join(out, f));
-}
+const browser = await openBrowser(findBrowser());
+const { send, evaluate } = browser;
+try {
+// Keep existing pictures intact if any capture fails.
+const captures = [];
 
 const manifest = {};
 for (const d of DESIGNS) {
@@ -113,23 +84,24 @@ for (const d of DESIGNS) {
     });
     const bytes = Buffer.from(shot.data, 'base64');
     const file = `${d.id}--${f.key}.webp`;
-    for (const out of outDirs) writeFileSync(join(out, file), bytes);
+    captures.push({ file, bytes });
     const v = createHash('sha1').update(bytes).digest('hex').slice(0, 8);
     manifest[frameId(d.id, f.key)] = { src: `/snapshots/${file}?v=${v}`, h: height };
     console.log(`${file.padEnd(34)} ${w}×${height}  ${(bytes.length / 1024).toFixed(0)} KB`);
   }
 }
 
-for (const out of outDirs) writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+for (const out of outDirs) {
+  mkdirSync(out, { recursive: true });
+  for (const { file, bytes } of captures) writeFileSync(join(out, file), bytes);
+  writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+}
 console.log(`\n${Object.keys(manifest).length} snapshots written`);
-ws.close();
-browser.kill();
-await sleep(300);
-try { rmSync(profile, { recursive: true, force: true }); } catch {}
+} finally { await browser.close(); }
 }
 
 // run directly: node scripts/snapshots.mjs [base url]
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     await takeSnapshots(process.argv[2] || 'http://localhost:5180');
   } catch (e) {
