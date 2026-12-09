@@ -155,6 +155,32 @@ export function Help() {
   </div>;
 }
 
+// Phones only, in place of the toolbar: walk through the file one step at a
+// time (each design's notes, then each frame), or go back to everything.
+export function Navigator({ steps, current, pos, designs, onStep, onOverview }) {
+  const step = steps[current];
+  // from the overview, carry on from the last step you were on
+  const at = current >= 0 ? current : pos;
+  const prev = at - 1, next = at + 1;
+  return <nav className="wb-panel wb-nav" aria-label="Walk through the designs">
+    <button type="button" className="wb-icon-btn" onClick={onOverview} aria-label="Show everything" title="Show everything">
+      <Icon.overview size={20} />
+    </button>
+    <span className="wb-nav-sep" aria-hidden="true" />
+    <button type="button" className="wb-icon-btn" onClick={() => onStep(prev)} disabled={prev < 0} aria-label="Previous">
+      <Icon.prev size={20} />
+    </button>
+    <div className="wb-nav-label" aria-live="polite">
+      {step
+        ? <><strong>{step.section}</strong><span>{step.label} · {current + 1}/{steps.length}</span></>
+        : <><strong>Hira Designs</strong><span>{designs} designs · tap › to walk through</span></>}
+    </div>
+    <button type="button" className="wb-icon-btn" onClick={() => onStep(next)} disabled={next >= steps.length} aria-label="Next">
+      <Icon.next size={20} />
+    </button>
+  </nav>;
+}
+
 export function Toast({ message }) {
   return <div className={'wb-toast' + (message ? ' show' : '')} role="status" aria-live="polite">{message}</div>;
 }

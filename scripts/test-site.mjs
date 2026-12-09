@@ -142,6 +142,13 @@ try {
   await evaluate(`document.querySelector('.article p [data-pv="PANDA"]').click()`);
   await wait(`document.querySelector('#Research .sec-toggle')?.getAttribute('aria-expanded') === 'true'`);
   check(true, 'wiki link opens its collapsed section on phones');
+  await visit('/', '.wb-nav');
+  check(await evaluate(`!document.querySelector('.wb-toolbar') && !document.querySelector('.wb-help') && document.querySelector('.wb-world').classList.contains('small')`), 'phone board swaps the toolbar for the navigator and hides pins when zoomed out');
+  check(await evaluate(`(() => { const s = [...document.querySelectorAll('.wb-section')].map(e => e.getBoundingClientRect()); return s.every((r, i) => !i || r.top > s[i - 1].bottom); })()`), 'phone board stacks the designs in a column');
+  await evaluate(`document.querySelector('.wb-nav [aria-label="Next"]').click()`);
+  await evaluate(`document.querySelector('.wb-nav [aria-label="Next"]').click()`);
+  await wait(`document.querySelector('.wb-nav-label span')?.textContent.startsWith('Search results · Desktop · 2/')`);
+  check(await evaluate(`!document.querySelector('.wb-world').classList.contains('small')`), 'phone navigator walks to a readable frame');
 
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await visit('/', '.wb-frame');

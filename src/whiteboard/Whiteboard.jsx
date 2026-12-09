@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildBoard, boundsOf, TITLE } from './board';
-import { FilePanel, TopRight, Toolbar, Help, Toast } from './Chrome';
+import { FilePanel, TopRight, Toolbar, Help, Toast, Navigator } from './Chrome';
 import './whiteboard.css';
 
 const MIN_Z = 0.01;
@@ -8,6 +8,23 @@ const MAX_Z = 8;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // room the floating UI takes, so "fit" never hides things under it
 const INSET = { top: 76, right: 32, bottom: 96, left: 32 };
+// Phones (a narrow screen) get a column of sections, a slimmer inset and the
+// navigator instead of the desktop toolbar. See PHONE in whiteboard.css too.
+const PHONE = '(max-width: 640px)';
+const PHONE_INSET = { top: 64, right: 12, bottom: 88, left: 12 };
+const SMALL_Z = 0.15; // on phones, pins, the cursor and frame labels wait until you zoom in this far
+
+function useMedia(query) {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const onChange = () => setOn(m.matches);
+    m.addEventListener('change', onChange);
+    onChange();
+    return () => m.removeEventListener('change', onChange);
+  }, [query]);
+  return on;
+}
 const VIEW_ONLY = new Set(['frame', 'rect', 'pen', 'text', 'comment']);
 const LIVE_Z = 0.3;  // zoomed in at least this far, the frames on screen load their live page
 const MAX_LIVE = 3;  // ...but never more than this many at once (closest to the centre first)
@@ -171,8 +188,12 @@ export default function Whiteboard() {
   const camRef = useRef(cam);
   camRef.current = cam;
 
+  const phone = useMedia(PHONE);
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
   const [heights, setHeights] = useState({});
-  const board = useMemo(() => buildBoard(heights), [heights]);
+  const board = useMemo(() => buildBoard(heights, { stack: phone }), [heights, phone]);
+  const [pos, setPos] = useState(-1); // the navigator's last step
   // snapshot images of the frames: null while loading, {} if there are none
   const [snaps, setSnaps] = useState(null);
   const [live, setLive] = useState(NO_LIVE);
@@ -259,12 +280,15 @@ export default function Whiteboard() {
   // ----- camera -----
   const stop = () => cancelAnimationFrame(anim.current);
 
+  const inset = () => (phoneRef.current ? PHONE_INSET : INSET);
+
   const fitCam = useCallback((rect, maxZ = 1) => {
     const r = viewRef.current.getBoundingClientRect();
-    const vw = r.width - INSET.left - INSET.right;
-    const vh = r.height - INSET.top - INSET.bottom;
+    const I = inset();
+    const vw = r.width - I.left - I.right;
+    const vh = r.height - I.top - I.bottom;
     const z = clamp(Math.min(vw / rect.w, vh / rect.h), MIN_Z, maxZ);
-    return { z, x: INSET.left + vw / 2 - (rect.x + rect.w / 2) * z, y: INSET.top + vh / 2 - (rect.y + rect.h / 2) * z };
+    return { z, x: I.left + vw / 2 - (rect.x + rect.w / 2) * z, y: I.top + vh / 2 - (rect.y + rect.h / 2) * z };
   }, []);
 
   const animateTo = useCallback(target => {
@@ -308,24 +332,34 @@ export default function Whiteboard() {
 
   // Zoom to nodes. A frame much taller than the screen is shown from its top,
   // at a readable width, like scrolling to the top of a screen in Figma.
+  // the box at the full width of the view, from its top (`room` = screen px left above it)
+  const topCam = useCallback((b, room = 0) => {
+    const r = viewRef.current.getBoundingClientRect();
+    const I = inset();
+    const vw = r.width - I.left - I.right, vh = r.height - I.top - I.bottom;
+    const z = clamp(vw / b.w, MIN_Z, 1);
+    return fitCam({ x: b.x, y: b.y - room / z, w: b.w, h: Math.min(b.h + room / z, vh / z) }, z);
+  }, [fitCam]);
+
   const zoomTo = useCallback(ids => {
     const list = ids.map(id => boardRef.current.byId[id]).filter(Boolean);
     if (!list.length) return;
     const b = boundsOf(list);
     const r = viewRef.current.getBoundingClientRect();
-    const vw = r.width - INSET.left - INSET.right, vh = r.height - INSET.top - INSET.bottom;
-    if (b.h / b.w > (vh / vw) * 1.6) {
-      const z = clamp(vw / b.w, MIN_Z, 1);
-      const visibleH = Math.min(b.h, vh / z);
-      return animateTo(fitCam({ x: b.x, y: b.y - 40 / z, w: b.w, h: visibleH }, z));
-    }
+    const I = inset();
+    const vw = r.width - I.left - I.right, vh = r.height - I.top - I.bottom;
+    // on a phone anything taller than the screen is read from the top, like scrolling a page
+    if (b.h / b.w > (vh / vw) * (phoneRef.current ? 1 : 1.6)) return animateTo(topCam(b, 40));
     animateTo(fitCam(b, 1));
-  }, [animateTo, fitCam]);
+  }, [animateTo, fitCam, topCam]);
 
+  // Desktop sees the whole strip. A phone sees the column at full width from the
+  // top, and scrolls down it (the whole column would be a thin line).
   const fitAll = useCallback(animate => {
-    const target = fitCam(boardRef.current.bounds, 1);
+    const b = boardRef.current.bounds;
+    const target = phoneRef.current ? topCam(b) : fitCam(b, 1);
     animate ? animateTo(target) : setCam(target);
-  }, [animateTo, fitCam]);
+  }, [animateTo, fitCam, topCam]);
 
   const onZoom = useCallback(kind => {
     touched.current = true;
@@ -337,8 +371,33 @@ export default function Whiteboard() {
     else zoomCenter(Number(kind) / 100);
   }, [zoomCenter, fitAll, zoomTo, selected]);
 
+  // switching between the strip and the column moves everything, so start over from the fit
+  useLayoutEffect(() => { touched.current = false; setPos(-1); }, [phone]);
   // open on the whole board, and keep it fitted while frames report their length
   useLayoutEffect(() => { if (!touched.current) fitAll(false); }, [board, fitAll]);
+
+  // ----- phone navigator: steps through each design's notes and frames -----
+  // The current step is the one under the middle of the view, once it fills
+  // at least half the view's width (so the overview doesn't count as a step).
+  const current = useMemo(() => {
+    if (!phone) return -1;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const cx = (vw / 2 - cam.x) / cam.z, cy = (vh / 2 - cam.y) / cam.z;
+    return board.steps.findIndex(({ box: b }) => b.w * cam.z >= vw * 0.5 && cx >= b.x && cx <= b.x + b.w && cy >= b.y - 60 / cam.z && cy <= b.y + b.h);
+  }, [phone, cam, board]);
+  useEffect(() => { if (current >= 0) setPos(current); }, [current]);
+
+  const goStep = useCallback(i => {
+    const step = boardRef.current.steps[i];
+    if (!step) return;
+    touched.current = true;
+    setPos(i);
+    setSelected([]);
+    setOpenComment(null);
+    zoomTo(step.ids);
+  }, [zoomTo]);
+
+  const onOverview = useCallback(() => { touched.current = true; setSelected([]); fitAll(true); }, [fitAll]);
   useEffect(() => {
     const onResize = () => { if (!touched.current) fitAll(false); };
     window.addEventListener('resize', onResize);
@@ -470,7 +529,10 @@ export default function Whiteboard() {
       const now = performance.now();
       const dbl = g.node && lastTap.current.id === g.node && now - lastTap.current.t < 350;
       lastTap.current = { id: g.node, t: now };
-      if (dbl) { touched.current = true; zoomTo([g.node]); }
+      // on a phone a frame or note too small to read zooms in on the first tap
+      const n = board.byId[g.node];
+      const small = phone && n && n.type !== 'section' && n.w * camRef.current.z < viewRef.current.clientWidth * 0.4;
+      if (dbl || small) { touched.current = true; setSelected([]); zoomTo([g.node]); }
       else pick(g.node, g.shift);
     }
   };
@@ -513,7 +575,12 @@ export default function Whiteboard() {
     setTool(id);
   };
 
-  const onPickLayer = id => { touched.current = true; setSelected([id]); zoomTo([id]); };
+  const onPickLayer = id => {
+    touched.current = true;
+    setSelected([id]);
+    zoomTo([id]);
+    if (phone) setLayersOpen(false); // the panel would cover what you picked
+  };
 
   const onShare = async () => {
     try {
@@ -539,7 +606,7 @@ export default function Whiteboard() {
       aria-label="Design canvas"
       role="application"
     >
-      <div className={'wb-world' + (cam.z < 0.035 ? ' far' : '')} style={{ transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})`, '--z': cam.z }}>
+      <div className={'wb-world' + (cam.z < 0.035 ? ' far' : '') + (phone && cam.z < SMALL_Z ? ' small' : '')} style={{ transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})`, '--z': cam.z }}>
         <Board board={board} selected={selected} hovered={hovered} openComment={openComment} setOpenComment={setOpenComment} onHeight={onHeight} onSnapError={onSnapError} snaps={snaps} live={live} />
         <SelectionBox board={board} ids={selected} />
         {marquee && <div className="wb-marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
@@ -548,8 +615,10 @@ export default function Whiteboard() {
 
     <FilePanel board={board} open={layersOpen} onToggle={() => setLayersOpen(o => !o)} selected={selected} onPick={onPickLayer} />
     <TopRight zoom={cam.z} onZoom={onZoom} onShare={onShare} />
-    <Toolbar tool={tool} onTool={onTool} />
-    <Help />
+    {phone
+      // a phone pans with a finger and has no keyboard: the drawing tools and shortcuts give way to a navigator
+      ? <Navigator steps={board.steps} current={current} pos={pos} designs={board.sections.length} onStep={goStep} onOverview={onOverview} />
+      : <><Toolbar tool={tool} onTool={onTool} /><Help /></>}
     <Toast message={toast} />
   </div>;
 }
