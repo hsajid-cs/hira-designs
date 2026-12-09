@@ -36,15 +36,35 @@
     "h": 1536
   },
   "frame:wrapped:slides": {
-    "src": "/snapshots/wrapped--slides.webp?v=3d1f0b23",
+    "src": "/snapshots/wrapped--slides.webp?v=2666d4e6",
     "h": 8800
   },
   "frame:wrapped:slides-m": {
-    "src": "/snapshots/wrapped--slides-m.webp?v=f7a26f43",
+    "src": "/snapshots/wrapped--slides-m.webp?v=067d09be",
     "h": 7800
   },
   "frame:wrapped:story-m": {
-    "src": "/snapshots/wrapped--story-m.webp?v=2bb28086",
+    "src": "/snapshots/wrapped--story-m.webp?v=8e6bdc02",
     "h": 844
+  },
+  "frame:wiki:article": {
+    "src": "/snapshots/wiki--article.webp?v=9596756f",
+    "h": 4234
+  },
+  "frame:wiki:talk": {
+    "src": "/snapshots/wiki--talk.webp?v=2fe591ee",
+    "h": 1619
+  },
+  "frame:wiki:history": {
+    "src": "/snapshots/wiki--history.webp?v=a6126c15",
+    "h": 1152
+  },
+  "frame:wiki:article-m": {
+    "src": "/snapshots/wiki--article-m.webp?v=634907a3",
+    "h": 2363
+  },
+  "frame:wiki:talk-m": {
+    "src": "/snapshots/wiki--talk-m.webp?v=df4bb4cd",
+    "h": 2534
   }
 }

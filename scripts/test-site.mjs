@@ -36,6 +36,8 @@ try {
       ['/designs/wallet/', '.wallet', 'wallet'],
       ['/designs/wrapped/', '.slide', 'wrapped'],
       ['/designs/wrapped/?story', '.story-box', 'wrapped-story'],
+      ['/designs/wiki/', '.infobox', 'wiki'],
+      ['/designs/wiki/?page=history', '.hist', 'wiki-history'],
       ['/?theme=construction', '.site', 'construction'],
       ['/?theme=heartbeat', '.monitor', 'heartbeat'],
     ]) {
@@ -103,10 +105,47 @@ try {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
   await wait('!!document.querySelector(".wr.scroll") && !location.search.includes("story")');
   check(true, 'wrapped story closes back to the slides');
+  await visit('/designs/wrapped/?story&slide=10', '.story .s-summary.active');
+  await evaluate(`[...document.querySelectorAll('.s-summary button')].find(b => b.textContent === 'Share as image').click()`);
+  await wait(`document.querySelector('dialog.sheet')?.open && document.querySelector('.sheet-preview img')?.naturalWidth === 1080 && document.querySelector('.sheet-preview img')?.naturalHeight === 1920`);
+  check(await evaluate(`document.querySelector('.story').classList.contains('paused') && !!document.querySelector('.sheet-actions a[download]')`), 'wrapped shares as a 1080x1920 picture (story paused, download ready)');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await wait('!document.querySelector("dialog.sheet") && !!document.querySelector(".story")');
+  check(true, 'Escape closes the share sheet, not the story');
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await visit('/designs/wiki/', '.infobox');
+  check(await evaluate(`new Set([...document.querySelectorAll('sup.ref a')].map(a => a.dataset.ref)).size === document.querySelectorAll('.refs li').length`), 'wiki cites every reference it lists');
+  await evaluate(`document.querySelector('.article p [data-pv="PANDA"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`);
+  await wait(`document.querySelector('.preview .pv-title')?.textContent === 'PANDA'`);
+  check(true, 'wiki shows a page preview on hover');
+  await evaluate(`document.querySelector('.wikitable.sortable thead th:nth-child(2) button').click()`);
+  await wait(`document.querySelector('.wikitable.sortable tbody th').textContent === 'Satiate' && document.querySelector('.wikitable.sortable tbody tr:last-child th').textContent === 'Voice AI Agent'`);
+  check(true, 'wiki project table sorts by year, blanks last');
+  await evaluate(`document.querySelector('[data-appear="color-dark"]').click()`);
+  await wait(`document.querySelector('.wk').dataset.theme === 'dark'`);
+  check(true, 'wiki switches to dark mode');
+  await evaluate(`(() => { const input = document.querySelector('.search input'); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'panda'); input.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await wait(`!!document.querySelector('.suggest li.sel')`);
+  await evaluate(`document.querySelector('.search').requestSubmit()`);
+  await wait(`location.hash === '#Projects'`);
+  check(true, 'wiki search suggests and jumps to a result');
+  await evaluate(`[...document.querySelectorAll('.tabs-left a')].find(a => a.textContent === 'Talk').click()`);
+  await wait(`location.search === '?page=talk' && document.querySelectorAll('.thread').length === 4`);
+  check(true, 'wiki Talk tab opens the talk page');
+  await evaluate(`[...document.querySelectorAll('.tabs-right a')].find(a => a.textContent === 'View history').click()`);
+  await wait(`location.search === '?page=history' && document.querySelector('.hist li.cur .tag')?.textContent === 'current'`);
+  check(true, 'wiki shows the revision history');
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+  await visit('/designs/wiki/', '.sec-toggle');
+  check(await evaluate(`[...document.querySelectorAll('.sec-toggle')].every(b => b.getAttribute('aria-expanded') === 'false')`), 'wiki sections start collapsed on phones');
+  await evaluate(`document.querySelector('.article p [data-pv="PANDA"]').click()`);
+  await wait(`document.querySelector('#Research .sec-toggle')?.getAttribute('aria-expanded') === 'true'`);
+  check(true, 'wiki link opens its collapsed section on phones');
 
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await visit('/', '.wb-frame');
-  check(await evaluate(`document.querySelectorAll('.wb-open').length === 4 && !!document.querySelector('.wb-frame-open[href="/designs/wrapped/?story&demo"]')`), 'board links every design and frame to its own page');
+  check(await evaluate(`document.querySelectorAll('.wb-open').length === 5 && !!document.querySelector('.wb-frame-open[href="/designs/wrapped/?story&demo"]') && !!document.querySelector('.wb-frame-open[href="/designs/wiki/?demo"]')`), 'board links every design and frame to its own page');
   await evaluate(`document.querySelector('[aria-label="Show layers"]').click()`);
   await wait('!!document.querySelector(".wb-layers")');
   await evaluate('[...document.querySelectorAll(".wb-layer.child")].find(b => b.textContent.includes("Wallet") || b.textContent.includes("animated")).click()');

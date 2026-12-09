@@ -340,7 +340,7 @@ function SideQuests() {
   );
 }
 
-function Summary({ onShare, story, onReplay }) {
+function Summary({ onShare, onShareImage, story, onReplay }) {
   return (
     <>
       <Burst points={16} style={{ '--x': '-12%', '--y': '70%', '--s': '40cqw' }} className="spin" />
@@ -357,7 +357,7 @@ function Summary({ onShare, story, onReplay }) {
             </div>
             <div>
               <h3>Top genres</h3>
-              <ol>{genres.map(g => <li key={g.label}>{g.label.split(' & ')[0]}</li>)}</ol>
+              <ol>{genres.map(g => <li key={g.label}>{g.short}</li>)}</ol>
             </div>
           </div>
           <div className="sc-cols sc-stats">
@@ -370,7 +370,8 @@ function Summary({ onShare, story, onReplay }) {
           <p className="kicker r" style={d(1)}>That&apos;s a wrap</p>
           <h2 className="title r" style={d(2)}>Thanks for listening.</h2>
           <div className="actions r" style={d(3)}>
-            <button type="button" className="btn solid" onClick={onShare}>Share this Wrapped</button>
+            <button type="button" className="btn solid" onClick={onShareImage}>Share as image</button>
+            <button type="button" className="btn" onClick={onShare}>Copy link</button>
             {story && <button type="button" className="btn" onClick={onReplay}>Replay</button>}
           </div>
           <ul className="links r" style={d(4)}>

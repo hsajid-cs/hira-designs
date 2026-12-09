@@ -50,7 +50,7 @@ export const topProject = {
 
 // "Top genres": quest's tool groups, ranked by how many tools are in each.
 export const genres = quest.toolGroups
-  .map(g => ({ label: g.label, count: g.items.length, items: g.items }))
+  .map(g => ({ label: g.label, short: g.label === 'Communications & auth' ? 'Comms & auth' : g.label.split(' & ')[0], count: g.items.length, items: g.items }))
   .sort((a, b) => b.count - a.count);
 export const toolCount = genres.reduce((n, g) => n + g.count, 0);
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SLIDES } from './Slides.jsx';
 import { YEAR } from './data/wrapped';
+import { IMAGE, renderShareImage } from './shareImage';
 
 // Two ways to see the same slides:
 // - scroll (default): every slide stacked down the page, revealed as it scrolls in.
@@ -55,14 +56,19 @@ export default function Wrapped() {
     } catch { setToast(url); }
   }, []);
 
+  // "Share as image": draws the picture, then a preview sheet offers share / download / copy
+  const [sheet, setSheet] = useState(false);
+  const shareImage = useCallback(() => setSheet(true), []);
+
   const open = () => { setStory(true); setQuery(true); };
   const close = () => { setStory(false); setQuery(false); };
 
   return (
     <>
       {story
-        ? <Story start={start} onClose={close} onShare={share} />
-        : <Scroll onPlay={open} onShare={share} />}
+        ? <Story start={start} onClose={close} onShare={share} onShareImage={shareImage} hold={sheet} />
+        : <Scroll onPlay={open} onShare={share} onShareImage={shareImage} />}
+      {sheet && <ShareSheet onClose={() => setSheet(false)} />}
       <div className={'toast' + (toast ? ' show' : '')} role="status" aria-live="polite">{toast}</div>
     </>
   );
@@ -79,7 +85,7 @@ function Mark() {
 
 /* ---------- scroll mode ---------- */
 
-function Scroll({ onPlay, onShare }) {
+function Scroll({ onPlay, onShare, onShareImage }) {
   const root = useRef(null);
   const [seen, setSeen] = useState(() => new Set());
 
@@ -102,7 +108,7 @@ function Scroll({ onPlay, onShare }) {
       <main>
         {SLIDES.map((s, i) => (
           <section key={s.id} data-i={i} className={`slide s-${s.id}` + (seen.has(i) ? ' in' : '')} style={vars(s)} aria-label={s.name}>
-            <s.Body onPlay={onPlay} onShare={onShare} />
+            <s.Body onPlay={onPlay} onShare={onShare} onShareImage={onShareImage} />
           </section>
         ))}
       </main>
@@ -112,7 +118,7 @@ function Scroll({ onPlay, onShare }) {
 
 /* ---------- story mode ---------- */
 
-function Story({ start, onClose, onShare }) {
+function Story({ start, onClose, onShare, onShareImage, hold: sheetOpen }) {
   const [index, setIndex] = useState(start.index);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
@@ -141,6 +147,7 @@ function Story({ start, onClose, onShare }) {
 
   useEffect(() => {
     const onKey = e => {
+      if (sheetOpen) return; // the share sheet has the keyboard
       if (e.target.closest?.('a, button') && (e.key === ' ' || e.key === 'Enter')) return;
       if (e.key === 'ArrowRight') next();
       else if (e.key === 'ArrowLeft') prev();
@@ -149,7 +156,7 @@ function Story({ start, onClose, onShare }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [next, prev, onClose]);
+  }, [next, prev, onClose, sheetOpen]);
 
   // tap the left third to go back, anywhere else to go on; hold to pause
   const down = e => {
@@ -168,7 +175,7 @@ function Story({ start, onClose, onShare }) {
   const cancel = () => { clearTimeout(hold.current); setHeld(false); };
   useEffect(() => () => clearTimeout(hold.current), []);
 
-  const stopped = paused || held || ended || !auto;
+  const stopped = paused || held || ended || !auto || sheetOpen;
   const s = SLIDES[index];
 
   return (
@@ -205,7 +212,7 @@ function Story({ start, onClose, onShare }) {
               aria-hidden={i !== index}
               inert={i !== index}
             >
-              <sl.Body story onShare={onShare} onReplay={() => go(0)} />
+              <sl.Body story onShare={onShare} onShareImage={onShareImage} onReplay={() => go(0)} />
             </section>
           ))}
         </div>
@@ -213,5 +220,73 @@ function Story({ start, onClose, onShare }) {
       </div>
       <button type="button" className="nav next" onClick={next} disabled={index === last && !start.demo} aria-label="Next slide">›</button>
     </div>
+  );
+}
+
+/* ---------- share as image ---------- */
+
+// A modal sheet (native <dialog>: focus stays inside, Esc closes) with a preview
+// of the picture. The file is made before any button is pressed, so Share runs
+// straight from the tap (mobile browsers only allow sharing from a user gesture).
+function ShareSheet({ onClose }) {
+  const ref = useRef(null);
+  const [img, setImg] = useState(null); // { file, blob, url }
+  const [failed, setFailed] = useState(false);
+  // its own status line: a toast would sit under the modal's top layer
+  const [msg, setMsg] = useState('');
+  const onToast = setMsg;
+
+  useEffect(() => {
+    const dialog = ref.current;
+    const back = document.activeElement;
+    if (!dialog.open) dialog.showModal(); // StrictMode runs this twice
+    let url;
+    let live = true;
+    renderShareImage()
+      .then(r => { if (!live) return; url = URL.createObjectURL(r.blob); setImg({ ...r, url }); })
+      .catch(() => live && setFailed(true));
+    return () => { live = false; if (url) URL.revokeObjectURL(url); back?.focus?.(); };
+  }, []);
+
+  const canShare = !!img && !!navigator.canShare?.({ files: [img.file] });
+  const canCopy = !!img && typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
+  const link = location.origin + location.pathname;
+
+  const share = async () => {
+    try {
+      await navigator.share({ files: [img.file], title: `Hira's ${YEAR} Wrapped`, text: `Hira's ${YEAR} Wrapped → ${link}` });
+    } catch (e) {
+      if (e?.name !== 'AbortError') onToast('Couldn\u2019t share. Try Download instead.');
+    }
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': img.blob })]);
+      onToast('Image copied. Paste it anywhere.');
+    } catch { onToast('Couldn\u2019t copy. Try Download instead.'); }
+  };
+
+  return (
+    <dialog ref={ref} className="sheet" aria-labelledby="sheet-t" onClose={onClose} onClick={e => { if (e.target === ref.current) ref.current.close(); }}>
+      <div className="sheet-in">
+        <header>
+          <h2 id="sheet-t">Share your Wrapped</h2>
+          <button type="button" className="sheet-x" onClick={() => ref.current.close()} aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+        <div className="sheet-preview" aria-busy={!img && !failed}>
+          {img && <img src={img.url} width={IMAGE.w} height={IMAGE.h} alt={`Hira's ${YEAR} Wrapped: top projects, top genres, days at Quest and coding personality`} />}
+          {!img && !failed && <span className="sheet-wait">Wrapping it up…</span>}
+          {failed && <span className="sheet-wait">Couldn&apos;t draw the picture in this browser.</span>}
+        </div>
+        <div className="sheet-actions">
+          {canShare && <button type="button" className="btn solid" onClick={share}>Share</button>}
+          <a className={'btn' + (canShare ? '' : ' solid') + (img ? '' : ' off')} href={img?.url} download={IMAGE.name} aria-disabled={!img} onClick={e => { if (!img) e.preventDefault(); else onToast('Saved ' + IMAGE.name); }}>Download</a>
+          {canCopy && <button type="button" className="btn" onClick={copy}>Copy image</button>}
+        </div>
+        <p className="sheet-note" role="status" aria-live="polite">{msg || '1080 × 1920 PNG, story size.'}</p>
+      </div>
+    </dialog>
   );
 }

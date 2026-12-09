@@ -69,7 +69,6 @@ export const DESIGNS = [
     number: '04',
     name: 'Wrapped 2026',
     src: '/designs/wrapped/',
-    isNew: true,
     frames: [
       { key: 'slides', label: 'All slides', device: 'desktop' },
       { key: 'slides-m', label: 'All slides', device: 'mobile' },
@@ -81,7 +80,29 @@ export const DESIGNS = [
       { color: 'green', text: 'Scroll through every slide, or press Play to watch it as a story: tap right / left, hold to pause.' },
       { color: 'yellow', text: 'New · December 2026, just in time for Wrapped season. Every number comes from my real portfolio data.' },
     ],
-    comment: { frame: 'story-m', at: [300, 520], text: 'it plays by itself, like the real one 🎧', ago: 'just now' },
+    comment: { frame: 'story-m', at: [300, 520], text: 'it plays by itself, like the real one 🎧', ago: '2 days ago' },
+  },
+  {
+    id: 'wiki',
+    number: '05',
+    name: 'Hirapedia',
+    src: '/designs/wiki/',
+    isNew: true,
+    frames: [
+      // animated: a cursor hovers links (page previews), cites, switches to dark mode and sorts the table (?demo)
+      { key: 'article', label: 'Article · animated', device: 'desktop', query: '?demo', animated: true },
+      { key: 'talk', label: 'Talk page', device: 'desktop', query: '?page=talk' },
+      { key: 'history', label: 'Revision history', device: 'desktop', query: '?page=history' },
+      { key: 'article-m', label: 'Article', device: 'mobile' },
+      { key: 'talk-m', label: 'Talk page', device: 'mobile', query: '?page=talk' },
+    ],
+    notes: [
+      { color: 'blue', text: 'My portfolio as an encyclopedia article. The infobox is the about me, every claim has a citation, projects are a sortable table.' },
+      { color: 'yellow', text: 'Hover a link for a page preview. The Talk page argues about whether "nerdy friendship bracelet" is encyclopedic.' },
+      { color: 'green', text: 'View history: every portfolio entry is an edit, going back to 2020. Byte counts are the real length of each entry.' },
+      { color: 'pink', text: 'New · December 2026. Light and dark, three text sizes, and the mobile skin with collapsing sections.' },
+    ],
+    comment: { frame: 'article', at: [1160, 300], text: 'hover anything blue 👀 (the cursor in this frame does it for you)', ago: 'just now' },
   },
 ];
 
