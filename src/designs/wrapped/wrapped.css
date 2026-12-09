@@ -443,6 +443,32 @@ img { display: block; }
   .nav.next { right: calc(50% - min(92vh, 880px) * 9 / 32 - 90px); }
 }
 
+/* ---------- share sheet ---------- */
+.sheet {
+  --fg: #1a1033; --bg: #fff4e4;
+  border: 0; padding: 0; margin: auto; max-width: min(440px, calc(100% - 24px)); width: 100%;
+  border-radius: 26px; background: var(--cream); color: #1a1033; font-family: var(--font);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
+}
+.sheet[open] { animation: sheet-in .35s var(--ease); }
+.sheet::backdrop { background: rgba(10, 6, 20, .62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+.sheet-in { padding: 16px 18px 18px; display: grid; gap: 14px; }
+.sheet header { display: flex; align-items: center; justify-content: space-between; }
+.sheet h2 { margin: 0; font-weight: 900; font-stretch: 108%; font-size: 22px; letter-spacing: -.03em; }
+.sheet-x { width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(26, 16, 51, .08); cursor: pointer; display: grid; place-items: center; }
+.sheet-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.sheet-preview {
+  height: min(58vh, 560px); aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 16px; overflow: hidden;
+  background: #1a1033; display: grid; place-items: center; box-shadow: 0 14px 30px -12px rgba(26, 16, 51, .5);
+}
+.sheet-preview img { width: 100%; height: 100%; object-fit: contain; }
+.sheet-wait { color: var(--lime); font-family: var(--mono); font-size: 14px; padding: 20px; text-align: center; }
+.sheet-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sheet-actions .btn { text-decoration: none; display: inline-flex; align-items: center; }
+.sheet-actions .btn.off { opacity: .4; pointer-events: none; }
+.sheet-note { margin: 0; text-align: center; font-family: var(--mono); font-size: 12px; opacity: .6; }
+
 /* ---------- toast ---------- */
 .toast {
   position: fixed; z-index: 50; left: 50%; bottom: 24px; transform: translate(-50%, 140%);

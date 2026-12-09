@@ -16,6 +16,7 @@ export default defineConfig({
         'web-2009': page('designs/web-2009/index.html'),
         wallet: page('designs/wallet/index.html'),
         wrapped: page('designs/wrapped/index.html'),
+        wiki: page('designs/wiki/index.html'),
       },
     },
   },
