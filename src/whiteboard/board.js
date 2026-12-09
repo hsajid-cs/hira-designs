@@ -120,21 +120,28 @@ export const TITLE = { x: 0, y: -1500, text: 'Hira Designs', sub: 'ui ideas I ca
 
 export const frameId = (designId, key) => `frame:${designId}:${key}`;
 
-export function buildBoard(heights = {}) {
+// `stack` puts the sections one under another instead of side by side. Phones
+// use it: a tall, narrow screen shows a column far better than a long strip.
+export function buildBoard(heights = {}, { stack = false } = {}) {
   const nodes = [];
+  const steps = []; // the phone navigator's tour: each design's notes, then each of its frames
   let left = 0;
-  const y = 0;
+  let y = 0;
 
   for (const d of DESIGNS) {
     const sectionId = 'section:' + d.id;
+    const sectionName = `${d.number} · ${d.name}`;
     const children = [];
+    const noteIds = [];
 
     // sticky notes in a column on the left, like annotations
     d.notes.forEach((n, i) => {
       const id = `note:${d.id}:${i}`;
       nodes.push({ id, type: 'sticky', parent: sectionId, name: n.text.split(/[.!]/)[0].slice(0, 32), color: n.color, text: n.text, x: left + PAD + (i % 2 ? 60 : 0), y: y + TOP + i * (NOTE + 50), w: NOTE, h: NOTE, rot: [-2, 1.5, -1, 2][i % 4] });
       children.push(id);
+      noteIds.push(id);
     });
+    if (noteIds.length) steps.push({ ids: noteIds, section: sectionName, label: 'Notes' });
 
     let x = left + PAD + NOTES_W;
     let tallest = d.notes.length * (NOTE + 50);
@@ -148,20 +155,22 @@ export function buildBoard(heights = {}) {
       nodes.push(node);
       placed[f.key] = node;
       children.push(id);
+      steps.push({ ids: [id], section: sectionName, label: `${f.label} · ${size.label}` });
       x += size.w + GAP;
       tallest = Math.max(tallest, h);
     }
 
     const w = x - GAP + PAD - left;
     const h = TOP + tallest + PAD;
-    nodes.push({ id: sectionId, type: 'section', design: d.id, name: `${d.number} · ${d.name}`, isNew: d.isNew, src: d.src, x: left, y, w, h, children });
+    nodes.push({ id: sectionId, type: 'section', design: d.id, name: sectionName, isNew: d.isNew, src: d.src, x: left, y, w, h, children });
 
     if (d.comment && placed[d.comment.frame]) {
       const f = placed[d.comment.frame];
       nodes.push({ id: 'comment:' + d.id, type: 'comment', parent: sectionId, x: f.x + d.comment.at[0], y: f.y + d.comment.at[1], text: d.comment.text, ago: d.comment.ago });
     }
 
-    left += w + SECTION_GAP;
+    if (stack) y += h + SECTION_GAP;
+    else left += w + SECTION_GAP;
   }
 
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
@@ -173,6 +182,7 @@ export function buildBoard(heights = {}) {
     sections,
     // things a marquee or "select all" can pick (sections are picked by their title)
     selectable: nodes.filter(n => n.type === 'frame' || n.type === 'sticky'),
+    steps: steps.map(s => ({ ...s, box: boundsOf(s.ids.map(id => byId[id])) })),
     bounds: boundsOf([...sections, titleBox]),
   };
 }

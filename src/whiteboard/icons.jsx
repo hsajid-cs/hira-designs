@@ -20,6 +20,7 @@ export const Icon = {
   phone: p => <S {...p}><rect x="7" y="3.5" width="10" height="17" rx="2.2" /><path d="M11 17.5h2" /></S>,
   sticky: p => <S {...p}><path d="M5 5h14v9l-5 5H5z" /><path d="M14 19v-5h5" /></S>,
   section: p => <S {...p}><rect x="4" y="6" width="16" height="13" rx="1.5" /><path d="M4 9.5h7V6" /></S>,
+  overview: p => <S {...p}><rect x="4.5" y="4.5" width="6" height="6" rx="1" /><rect x="13.5" y="4.5" width="6" height="6" rx="1" /><rect x="4.5" y="13.5" width="6" height="6" rx="1" /><rect x="13.5" y="13.5" width="6" height="6" rx="1" /></S>,
   prev: p => <S {...p}><path d="M14.5 6l-6 6 6 6" /></S>,
   next: p => <S {...p}><path d="M9.5 6l6 6-6 6" /></S>,
   link: p => <S {...p}><path d="M10 14a3.5 3.5 0 005 0l3-3a3.5 3.5 0 00-5-5l-1 1M14 10a3.5 3.5 0 00-5 0l-3 3a3.5 3.5 0 005 5l1-1" /></S>,
